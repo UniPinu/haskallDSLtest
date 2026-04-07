@@ -1,21 +1,39 @@
 module AST where
 
--- A path is just a String for simplicity
-type Path = String
+-- ── Expressions ───────────────────────────────────────────────────────────────
+-- An Expr appears wherever a path or string value was previously hard-coded.
 
--- A condition filters results by field and value
+data Expr
+  = StringLit String        -- "some/path"  or  "hs"
+  | VarRef    String        -- backupDir, file, …
+  deriving (Show, Eq)
+
+-- ── Conditions ────────────────────────────────────────────────────────────────
+
 data Condition
-  = Equals String String    -- field == value  (e.g. ext == "hs")
-  | NotEquals String String -- field != value
+  = Equals    String Expr   -- field == <expr>   (e.g. ext == "hs")
+  | NotEquals String Expr   -- field != <expr>
   deriving (Show, Eq)
 
--- Top-level commands
+-- ── Commands (file operations) ────────────────────────────────────────────────
+
 data Command
-  = ListDir Path (Maybe Condition)  -- list <path> [where <cond>]
-  | CopyFile Path Path              -- copy <src> to <dst>
-  | MoveFile Path Path              -- move <src> to <dst>
-  | DeleteFile Path                 -- delete <path>
+  = ListDir    Expr (Maybe Condition)  -- list <expr> [where <cond>]
+  | CopyFile   Expr Expr               -- copy <expr> to <expr>
+  | MoveFile   Expr Expr               -- move <expr> to <expr>
+  | DeleteFile Expr                    -- delete <expr>
   deriving (Show, Eq)
 
--- A program is a sequence of commands
-type Program = [Command]
+-- ── Statements (the new top-level unit) ───────────────────────────────────────
+
+data Statement
+  = CmdStmt   Command                          -- any file command
+  | ConstDecl String Expr                       -- const x = <expr>
+  | LetDecl   String Expr                       -- let   x = <expr>
+  | IfStmt    Condition [Statement] [Statement] -- if (<cond>) { … } [else { … }]
+  | ForStmt   String Expr [Statement]           -- for <var> in <expr> { … }
+  deriving (Show, Eq)
+
+-- ── Program ───────────────────────────────────────────────────────────────────
+
+type Program = [Statement]
